@@ -1,0 +1,6 @@
+{
+  "name": "RH&R",
+  "description": "রুচিবিলাস হোটেল & রেস্টুরেন্ট - দৈনিক ক্যাশ ও বাকি হিসাব",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

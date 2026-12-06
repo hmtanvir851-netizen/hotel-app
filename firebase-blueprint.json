@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with email and sync settings",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "hotelName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "hotelName"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Daily cash in and cash out transactions",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["IN", "OUT"] },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "BKASH", "NAGAD", "CARD"] },
+        "note": { "type": "string" },
+        "dateString": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "amount", "category", "dateString", "timestamp"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer due account records",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalDue": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "totalDue"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Staff profile, role and salary records",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "monthlySalary": { "type": "number" },
+        "totalAdvanceTaken": { "type": "number" },
+        "phone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "monthlySalary"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Vendor / supplier payable accounts",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "phone": { "type": "string" },
+        "totalPayable": { "type": "number" },
+        "address": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category"]
+    }
+
+  },
+  "firestore": {
+    "/users/{userId}/user_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Cash in / out transaction documents"
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer due ledger accounts"
+    },
+    "/users/{userId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/Staff" },
+      "description": "Hotel staff and salary accounts"
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Hotel supplier / vendor payable accounts"
+    }
+  }
+}

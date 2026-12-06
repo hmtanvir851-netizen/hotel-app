@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny all paths unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email', 'hotelName']) &&
+             data.keys().hasOnly(['email', 'hotelName', 'updatedAt']) &&
+             data.email is string && data.email.size() <= 120 &&
+             isNonEmptyString(data.hotelName, 100) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['type', 'amount', 'category', 'dateString', 'timestamp']) &&
+             data.keys().hasOnly(['type', 'amount', 'category', 'paymentMethod', 'note', 'dateString', 'timestamp', 'createdAt']) &&
+             data.type in ['IN', 'OUT'] &&
+             (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 100000000 &&
+             isNonEmptyString(data.category, 100) &&
+             (!('paymentMethod' in data) || data.paymentMethod in ['CASH', 'BKASH', 'NAGAD', 'CARD']) &&
+             isNonEmptyString(data.dateString, 20) &&
+             (data.timestamp is int || data.timestamp is float) && data.timestamp > 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['name', 'totalDue']) &&
+             data.keys().hasOnly(['name', 'phone', 'address', 'totalDue', 'updatedAt']) &&
+             isNonEmptyString(data.name, 100) &&
+             (data.totalDue is int || data.totalDue is float) && data.totalDue >= 0 && data.totalDue <= 100000000 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['name', 'role', 'monthlySalary']) &&
+             data.keys().hasOnly(['name', 'role', 'monthlySalary', 'totalAdvanceTaken', 'phone', 'updatedAt']) &&
+             isNonEmptyString(data.name, 100) &&
+             data.role is string && data.role.size() <= 100 &&
+             (data.monthlySalary is int || data.monthlySalary is float) && data.monthlySalary >= 0 && data.monthlySalary <= 10000000 &&
+             (!('totalAdvanceTaken' in data) || ((data.totalAdvanceTaken is int || data.totalAdvanceTaken is float) && data.totalAdvanceTaken >= 0 && data.totalAdvanceTaken <= 10000000)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll(['name', 'category']) &&
+             data.keys().hasOnly(['name', 'category', 'phone', 'totalPayable', 'address', 'updatedAt']) &&
+             isNonEmptyString(data.name, 100) &&
+             data.category is string && data.category.size() <= 100 &&
+             (!('totalPayable' in data) || ((data.totalPayable is int || data.totalPayable is float) && data.totalPayable >= 0 && data.totalPayable <= 100000000)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    match /users/{userId} {
+      // Disallow direct writes on the parent user document; all data resides in validated subcollections
+      allow read, write: if false;
+
+      match /user_profile/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(profileId) && isValidUserProfile(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(transactionId) && isValidTransaction(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(transactionId);
+      }
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(customerId) && isValidCustomer(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      match /staff/{staffId} {
+        allow get: if isOwner(userId) && isValidId(staffId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(staffId) && isValidStaff(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(staffId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow get: if isOwner(userId) && isValidId(supplierId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(supplierId) && isValidSupplier(request.resource.data);
+        allow delete: if isOwner(userId) && isValidId(supplierId);
+      }
+    }
+  }
+}
